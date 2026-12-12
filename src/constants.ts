@@ -31,3 +31,29 @@ export const FLAG_HAS_EVENTS = 1;
 export const FLAG_HAS_FOOTER = 1 << 1;
 export const FLAG_HAS_CHECKSUMS = 1 << 2;
 export const FLAG_HAS_ROW_GROUPS = 1 << 3;
+
+/** Limits that come from the width of the wire fields (FORMAT.md, "Limits"). */
+export const MAX_NAME_BYTES = 255;
+export const MAX_METADATA_BYTES = 65535;
+
+/**
+ * Whether `codec` may encode a column of `dataType`:
+ * LONG takes RAW or DELTA_VARINT, DOUBLE takes RAW, ALP, GORILLA or PONGO,
+ * BINARY takes VARLEN, VARLEN_ZSTD or VARLEN_GZIP.
+ */
+export function isValidCodec(dataType: DataType, codec: Codec): boolean {
+  switch (dataType) {
+    case DataType.LONG:
+      return codec === Codec.RAW || codec === Codec.DELTA_VARINT;
+    case DataType.DOUBLE:
+      return (
+        codec === Codec.RAW || codec === Codec.ALP || codec === Codec.GORILLA || codec === Codec.PONGO
+      );
+    case DataType.BINARY:
+      return (
+        codec === Codec.VARLEN || codec === Codec.VARLEN_ZSTD || codec === Codec.VARLEN_GZIP
+      );
+    default:
+      return false;
+  }
+}
