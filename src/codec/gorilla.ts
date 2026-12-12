@@ -91,6 +91,7 @@ export class BitReader {
   }
 
   readRawInt(): number {
+    if (this.bytePos + 4 > this.buf.length) throw new Error('truncated bitstream');
     const v =
       this.buf[this.bytePos] |
       (this.buf[this.bytePos + 1] << 8) |
@@ -102,6 +103,7 @@ export class BitReader {
   }
 
   readBit(): number {
+    if (this.bytePos >= this.buf.length) throw new Error('truncated bitstream');
     const bit = (this.buf[this.bytePos] >>> (this.bitPos - 1)) & 1;
     this.bitPos--;
     if (this.bitPos === 0) {

@@ -24,13 +24,22 @@ const POW10 = new Float64Array(19);
 POW10[0] = 1;
 for (let i = 1; i < 19; i++) POW10[i] = POW10[i - 1] * 10;
 
-export function decodeAlp(data: Uint8Array): Float64Array {
+/**
+ * @param expectedCount when given, the count stored in the stream must equal it. A reader that
+ *   knows how many rows a column holds passes it, so a damaged count cannot make this allocate.
+ */
+export function decodeAlp(data: Uint8Array, expectedCount?: number): Float64Array {
+  if (data.length < 4) throw new Error('truncated ALP payload: no count');
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   let pos = 0;
 
   // ALP internal format uses big-endian (Java DataOutputStream)
   const count = view.getInt32(pos, false);
   pos += 4;
+  if (count < 0) throw new Error(`invalid ALP payload: negative count ${count}`);
+  if (expectedCount !== undefined && count !== expectedCount) {
+    throw new Error(`ALP count mismatch: header=${count}, expected=${expectedCount}`);
+  }
 
   const result = new Float64Array(count);
   let offset = 0;
@@ -38,9 +47,13 @@ export function decodeAlp(data: Uint8Array): Float64Array {
   while (offset < count) {
     const vectorSize = Math.min(VECTOR_SIZE, count - offset);
 
+    // a vector header is 3 + 8 + 2 + 2 bytes
+    if (pos + 15 > data.length) throw new Error('truncated ALP payload: a vector header is cut short');
     const e = data[pos++];
     const f = data[pos++];
     const bitWidth = data[pos++];
+    if (e > 18 || f > 18) throw new Error(`invalid ALP payload: exponent ${e} / factor ${f} above 18`);
+    if (bitWidth > 64) throw new Error(`invalid ALP payload: bit width ${bitWidth} above 64`);
 
     // Frame: 8 bytes BE (Java DataOutputStream.writeLong)
     const frameHi = view.getInt32(pos, false);
@@ -61,6 +74,14 @@ export function decodeAlp(data: Uint8Array): Float64Array {
     pos += 2;
 
     // Unpack bit-packed deltas
+    if (pos + packedLength > data.length) {
+      throw new Error('truncated ALP payload: the packed deltas run past the end');
+    }
+    if (packedLength * 8 < vectorSize * bitWidth) {
+      throw new Error(
+        `invalid ALP payload: ${packedLength} packed bytes cannot hold ${vectorSize} values of ${bitWidth} bits`,
+      );
+    }
     const packed = data.subarray(pos, pos + packedLength);
     pos += packedLength;
 
@@ -83,8 +104,12 @@ export function decodeAlp(data: Uint8Array): Float64Array {
     }
 
     // Apply exceptions (BE format from Java)
+    if (pos + exceptionCount * 10 > data.length) {
+      throw new Error('truncated ALP payload: the exceptions run past the end');
+    }
     for (let j = 0; j < exceptionCount; j++) {
       const idx = view.getUint16(pos, false);
+      if (idx >= vectorSize) throw new Error(`invalid ALP payload: exception index ${idx} out of range`);
       pos += 2;
       // Read original double bits as float64 (BE)
       result[offset + idx] = view.getFloat64(pos, false);
