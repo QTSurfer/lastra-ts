@@ -17,7 +17,7 @@
 ## Features
 
 - Read `.lastra` files written by the [Java](https://github.com/QTSurfer/lastra-java) and
-  [Python](https://github.com/QTSurfer/lastra-py) writers (format: [FORMAT.md](https://github.com/QTSurfer/lastra-py/blob/main/FORMAT.md))
+  [Python](https://github.com/QTSurfer/lastra-py) writers (format: [FORMAT.md](https://github.com/QTSurfer/lastra-java/blob/master/FORMAT.md))
 - Hardened for files from outside: bounds, footer, codec and decoded-size checks, a row limit, and
   one error type for every malformed file
 - Selective column access — only requested columns are decompressed

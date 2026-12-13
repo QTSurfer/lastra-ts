@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The format specification is kept in [`lastra-java`](https://github.com/QTSurfer/lastra-java/blob/master/FORMAT.md).
+
 ## [0.9.3] - 2026-12-12
 
 Format review: the three implementations were compared with each other and with FORMAT.md. The wire
